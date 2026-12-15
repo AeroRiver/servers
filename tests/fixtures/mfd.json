@@ -1,0 +1,8 @@
+{
+  "motor_count": 2, "motor_types": [0, 1], "motors_rpm": [0, 2500],
+  "motor_status": [0, 1], "motors_error": [0, 7], "rpm_errors": [false, false],
+  "oil_press": [3, null], "oil_press_unit": "bar",
+  "oil_temp": [67.5, null], "motor_temp": [52, 35],
+  "bat_temp": 19, "internal_temp": 0, "external_temp": -4.5,
+  "doors": [0, 1, 0, 0], "alerts": [10, 9001], "suggestion": "Para cima"
+}

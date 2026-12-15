@@ -1,6 +1,6 @@
 # Pendências de integração da telemetria
 
-O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). Os itens de implementação e teste continuam em aberto.
+O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A primeira rodada de testes usa o binário anterior às correções. As entradas são sintéticas.
 
 ## 1. Rastrear a origem e definir o contrato
 
@@ -13,6 +13,7 @@ O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o cont
 
 ## 2. Reproduzir as falhas antes de corrigir
 
+- [x] Criar casos iniciais em `tests/integration/test_regression.py` para os dois canais, ordem de conexão, fragmentação, horário futuro e perda da origem.
 - [ ] Criar testes de unidade em `tests/unit/`, casos de integração em `tests/integration/` e mensagens sintéticas em `tests/fixtures/`. Usar portas locais de teste e execução com tempo limitado.
 - [ ] Automatizar compilação e testes em `.github/workflows/ci.yml`. Registrar compilador, dependências e resultado por revisão. Conferir cada falha na base e a respectiva correção no mesmo cenário.
 

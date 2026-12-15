@@ -1,0 +1,6 @@
+{
+  "Pitch": 0, "Roll": -1, "Heading": 90, "Height": 11,
+  "Height_left": 10, "Height_right": 12, "Airspeed": 0,
+  "Attack_angle": 2, "Error_code": 0,
+  "lat": 0, "lng": 0, "isWaypoint": false, "id": "synthetic-1"
+}
