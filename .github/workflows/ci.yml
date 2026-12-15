@@ -24,15 +24,20 @@ jobs:
       matrix:
         include:
           - compiler: g++
+            runner: ubuntu-24.04
+            flags: -O2
+          - compiler: g++
+            runner: ubuntu-24.04-arm
             flags: -O2
           - compiler: clang++
+            runner: ubuntu-24.04
             flags: -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
     env:
       CXX: ${{ matrix.compiler }}
       CXXFLAGS: -Wall -Wextra -Wpedantic -Werror ${{ matrix.flags }}
       UBSAN_OPTIONS: halt_on_error=1
       ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -42,6 +47,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends nlohmann-json3-dev
+          uname -m
+          if [[ "${{ matrix.runner }}" == "ubuntu-24.04-arm" ]]; then
+            test "$(uname -m)" = aarch64
+          fi
           dpkg-query -W nlohmann-json3-dev
           g++ --version
           clang++ --version

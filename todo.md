@@ -32,6 +32,7 @@ A branch `docs/compatibilidade-pfd` contém as correções dos dois canais. O [c
 - [x] Separar entrada, configuração, contrato, controle da validade e transporte. Preservar o Makefile, os comandos de compilação e a interface do monitor. Documentar execução, diagnóstico e recuperação.
 - [x] [Medir a cadência sintética](docs/validation.md#cadência-sintética) e manter 120 Hz e 50 Hz como configuração inicial.
 - [ ] Medir carga sustentada, filas, repetições e idade com os consumidores previstos. Definir retenção e rotação dos diagnósticos no supervisor da instalação.
+- [ ] Repetir a suíte completa em Linux ARM64 e conferir a arquitetura do runner antes dos testes.
 
 ## 5. Integração
 
