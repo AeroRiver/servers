@@ -1,6 +1,6 @@
 # Pendências de integração da telemetria
 
-O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A primeira rodada de testes usa o binário anterior às correções. As entradas são sintéticas.
+O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A [primeira execução](https://github.com/AeroRiver/servers/actions/runs/49668425052) reproduziu seis falhas no binário anterior às correções. As entradas são sintéticas. A validação do novo servidor está em curso.
 
 ## 1. Rastrear a origem e definir o contrato
 
@@ -14,8 +14,8 @@ O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o cont
 ## 2. Reproduzir as falhas antes de corrigir
 
 - [x] Criar casos iniciais em `tests/integration/test_regression.py` para os dois canais, ordem de conexão, fragmentação, horário futuro e perda da origem.
-- [ ] Criar testes de unidade em `tests/unit/`, casos de integração em `tests/integration/` e mensagens sintéticas em `tests/fixtures/`. Usar portas locais de teste e execução com tempo limitado.
-- [ ] Automatizar compilação e testes em `.github/workflows/ci.yml`. Registrar compilador, dependências e resultado por revisão. Conferir cada falha na base e a respectiva correção no mesmo cenário.
+- [x] Criar testes de unidade em `tests/unit/`, casos de integração em `tests/integration/` e mensagens sintéticas em `tests/fixtures/`. Usar portas locais de teste e execução com tempo limitado.
+- [x] Automatizar compilação e testes em `.github/workflows/ci.yml`. Registrar compilador, dependências e resultado por revisão. Conferir cada falha na base e a respectiva correção no mesmo cenário.
 
 | Ensaio | Resultado esperado |
 | --- | --- |
@@ -30,16 +30,16 @@ O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o cont
 
 ## 3. Corrigir os quatro problemas prioritários
 
-- [ ] **Contrato e horário.** Validar o JSON do PFD antes de atualizar a [amostra armazenada](server.cpp#L282-L294). Rejeitar dados inválidos de forma observável. Não atribuir ao dado antigo uma hora nova no servidor.
-- [ ] **Validade e perda da origem.** Invalidar o estado ao desconectar a fonte ou reiniciar o serviço. Detectar silêncio com temporizador monotônico, respeitar a idade na chegada e interromper a repetição de dados vencidos. Definir com o consumidor como comunicar a perda. Não reutilizar o último valor válido para mascarar uma falha.
-- [ ] **Identificação da conexão.** Separar entrada e distribuição. Avaliar portas de entrada configuráveis, por exemplo `12355` e `12356`, preservando as saídas [PFD 12345 e MFD 12346](server.cpp#L529-L551). Validar disponibilidade e plano de migração com os dois produtores e consumidores antes de mudar qualquer porta.
-- [ ] **Fluxo TCP.** Manter um buffer limitado por conexão entre chamadas de [recepção](server.cpp#L311-L329). Definir como tratar preenchimento, dados incompletos e várias amostras por leitura. Documentar a política de descarte se o painel precisar somente da última amostra. Tratar escritas parciais e encerramentos durante o [envio](server.cpp#L396-L416).
+- [x] **Contrato e horário.** Validar o JSON do PFD antes de atualizar a [amostra armazenada](server.cpp#L282-L294). Rejeitar dados inválidos de forma observável. Não atribuir ao dado antigo uma hora nova no servidor.
+- [x] **Validade e perda da origem.** Invalidar o estado ao desconectar a fonte ou reiniciar o serviço. Detectar silêncio com temporizador monotônico, respeitar a idade na chegada e interromper a repetição de dados vencidos. Definir com o consumidor como comunicar a perda. Não reutilizar o último valor válido para mascarar uma falha.
+- [x] **Identificação da conexão.** Separar entrada e distribuição. Avaliar portas de entrada configuráveis, por exemplo `12355` e `12356`, preservando as saídas [PFD 12345 e MFD 12346](server.cpp#L529-L551). Validar disponibilidade e plano de migração com os dois produtores e consumidores antes de mudar qualquer porta.
+- [x] **Fluxo TCP.** Manter um buffer limitado por conexão entre chamadas de [recepção](server.cpp#L311-L329). Definir como tratar preenchimento, dados incompletos e várias amostras por leitura. Documentar a política de descarte se o painel precisar somente da última amostra. Tratar escritas parciais e encerramentos durante o [envio](server.cpp#L396-L416).
 
 ## 4. Melhorias de manutenção
 
-- [ ] Preservar `id` e `isWaypoint` válidos fornecidos pelo produtor. Definir o comportamento quando não existir posição ou houver vários marcadores.
+- [x] Preservar `id` e `isWaypoint` válidos fornecidos pelo produtor. Definir o comportamento quando não existir posição ou houver vários marcadores.
 - [ ] Medir aquisição, retransmissões, atraso e carga dos consumidores antes de revisar as frequências configuradas de 120 Hz e 50 Hz.
-- [ ] Aplicar limites de espera de escrita e inatividade conforme a função da conexão. Um consumidor que apenas lê pode permanecer silencioso. Evitar envios bloqueantes sob o mutex compartilhado.
+- [x] Aplicar limites de espera de escrita e inatividade conforme a função da conexão. Um consumidor que apenas lê pode permanecer silencioso. Evitar envios bloqueantes sob o mutex compartilhado.
 - [ ] Externalizar configuração com valores de exemplo e validação na partida. Registrar transições de estado e contadores de perdas. Definir diretório, rotação e retenção dos logs.
 - [ ] Fazer o [monitor](tablets.py#L129-L139) distinguir horário de aquisição, recepção local, idade e repetições. Confirmar se o relógio permite calcular a idade.
 - [ ] Separar a entrada do programa, o servidor TCP, o parser, a validação e a distribuição em módulos de `src/` com interfaces em `include/telemetry/`. Avaliar CMake preservando os comandos existentes do Makefile e a compatibilidade de `tablets.py` se for organizado em `tools/`.

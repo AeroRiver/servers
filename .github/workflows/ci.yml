@@ -18,7 +18,20 @@ permissions:
   contents: read
 
 jobs:
-  regression:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: g++
+            flags: -O2
+          - compiler: clang++
+            flags: -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
+    env:
+      CXX: ${{ matrix.compiler }}
+      CXXFLAGS: -Wall -Wextra -Wpedantic -Werror ${{ matrix.flags }}
+      UBSAN_OPTIONS: halt_on_error=1
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -33,9 +46,9 @@ jobs:
           g++ --version
           clang++ --version
           python3 --version
-      - name: Build unmodified server
-        run: make build
-      - name: Check contracts before fixes
-        env:
-          LEGACY_SINGLE_PORT: '1'
-        run: timeout 75 python3 -m unittest discover -s tests/integration -v
+      - name: Compile and verify contract
+        run: |
+          make -j2 build unit-tests
+          make unit
+      - name: Exercise both TCP channels
+        run: make integration

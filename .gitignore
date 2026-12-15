@@ -1,0 +1,7 @@
+/server
+/unit-tests
+/logs/
+*.jsonl
+__pycache__/
+*.pyc
+.env
