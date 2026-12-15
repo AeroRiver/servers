@@ -8,8 +8,9 @@
 | [`b4fdc791`](https://github.com/AeroRiver/servers/actions/runs/49669145074) | Compilação e cinco suítes C++ passaram. A descoberta Python falhou por ainda não encontrar testes de unidade do monitor. |
 | [`e7f51cfa`](https://github.com/AeroRiver/servers/actions/runs/49669348210) | Cinco suítes C++, três testes do monitor e 16 de integração passaram em cada compilador. Os seis cenários originais foram repetidos usando entradas separadas. |
 | [`7c6efba6`](https://github.com/AeroRiver/servers/actions/runs/49669660763) | Adicionada a verificação do prazo da linha em escrita e uma medição de cadência. Passaram cinco suítes C++, três testes do monitor e 17 de integração por compilador. |
+| [`8d9b6020`](https://github.com/AeroRiver/servers/actions/runs/49671930841) | O [runner Linux ARM64](https://github.com/AeroRiver/servers/actions/runs/49671930841/job/152998070352) confirmou `aarch64` e passou nas cinco suítes C++, nos três testes do monitor e nos 17 de integração. A revisão ampliou a matriz de CI sem modificar o código C++ ou Python. |
 
-O workflow usa runners Ubuntu 24.04 hospedados pelo GitHub, GCC com otimização e Clang com AddressSanitizer e UndefinedBehaviorSanitizer. [Logs do GCC](https://github.com/AeroRiver/servers/actions/runs/49669660763/job/152990075261) · [Logs do Clang](https://github.com/AeroRiver/servers/actions/runs/49669660763/job/152990075604).
+O workflow usa runners Ubuntu 24.04 hospedados pelo GitHub. A matriz inclui GCC em x86-64 e ARM64 e Clang com AddressSanitizer e UndefinedBehaviorSanitizer em x86-64. O ensaio ARM64 não comprova a configuração de uma placa específica. [Logs do GCC](https://github.com/AeroRiver/servers/actions/runs/49669660763/job/152990075261) · [Logs do Clang](https://github.com/AeroRiver/servers/actions/runs/49669660763/job/152990075604).
 
 ## Reproduzir
 

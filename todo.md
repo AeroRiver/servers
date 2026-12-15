@@ -32,11 +32,11 @@ A branch `docs/compatibilidade-pfd` contém as correções dos dois canais. O [c
 - [x] Separar entrada, configuração, contrato, controle da validade e transporte. Preservar o Makefile, os comandos de compilação e a interface do monitor. Documentar execução, diagnóstico e recuperação.
 - [x] [Medir a cadência sintética](docs/validation.md#cadência-sintética) e manter 120 Hz e 50 Hz como configuração inicial.
 - [ ] Medir carga sustentada, filas, repetições e idade com os consumidores previstos. Definir retenção e rotação dos diagnósticos no supervisor da instalação.
-- [ ] Repetir a suíte completa em Linux ARM64 e conferir a arquitetura do runner antes dos testes.
+- [x] Executar a [matriz Linux](https://github.com/AeroRiver/servers/actions/runs/49671930841) e conferir `aarch64` no runner ARM64. A arquitetura do processador foi verificada em CI. O equipamento físico permanece pendente.
 
 ## 5. Integração
 
-- [x] Testar o binário por TCP com produtores e leitores sintéticos em loopback. A execução final passou nas cinco suítes C++, nos três testes Python do monitor e nos 17 testes de integração em cada compilador.
+- [x] Testar o binário por TCP com produtores e leitores sintéticos em loopback. A execução final passou nas cinco suítes C++, nos três testes Python do monitor e nos 17 testes de integração em cada configuração da matriz.
 - [x] Conferir a indicação e a perda da origem nos consumidores de teste. Dois ensaios em emuladores Android 35 usaram o binário compilado da revisão `7c6efba6`. PFD e MFD apresentaram os dados sintéticos e ocultaram as medições após o encerramento da conexão de entrada. O [registro de validação](docs/validation.md#consumidores-android) descreve os limites.
 - [ ] Repetir o roteiro em bancada isolada com as versões de referência. Conferir portas, rede, relógios, recuperação e retorno à versão anterior. Registrar SHA, ambiente, entrada, esperado, observado, evidência e responsável.
 - [ ] Revisar o contrato e os resultados com os responsáveis pelos produtores e pelos displays antes da integração.
