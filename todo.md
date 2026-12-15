@@ -1,6 +1,6 @@
 # Pendências de integração da telemetria
 
-O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A [primeira execução](https://github.com/AeroRiver/servers/actions/runs/49668425052) reproduziu seis falhas no binário anterior às correções. As entradas são sintéticas. A validação do novo servidor está em curso. O primeiro build passou nas cinco suítes C++. A descoberta Python parou porque ainda não havia testes do monitor. Os testes de horário, linhas e opções já estão incluídos.
+O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A [primeira execução](https://github.com/AeroRiver/servers/actions/runs/49668425052) reproduziu seis falhas no binário anterior às correções. As entradas são sintéticas. A [rodada com dois compiladores](https://github.com/AeroRiver/servers/actions/runs/49669348210) passou nas cinco suítes C++, nos três testes do monitor e nos 16 testes de integração por compilador. A próxima rodada mede a cadência sintética e verifica o vencimento durante uma escrita parcial.
 
 ## 1. Rastrear a origem e definir o contrato
 

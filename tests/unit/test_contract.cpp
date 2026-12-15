@@ -138,12 +138,15 @@ static void backpressure() {
     auto a = std::make_shared<const std::string>("first\n");
     auto b = std::make_shared<const std::string>("second\n");
     auto c = std::make_shared<const std::string>("last\n");
-    check(!queue.enqueue(a, 100));
+    check(!queue.enqueue(a, 100, 10000, 4100));
     queue.advance(2, 101);
-    check(!queue.enqueue(b, 102));
-    check(queue.enqueue(c, 103));
+    check(!queue.enqueue(b, 102, 10000, 4100));
+    check(queue.enqueue(c, 103, 10000, 4100));
     check(queue.remaining() == "rst\n");
-    check(queue.overdue(600, 500));
+    check(queue.overdue({10100, 600}, 500, 5000));
+    check(queue.overdue({10100, 4100}, 5000, 5000));  // original line expired mid-write
+    check(queue.overdue({15000, 140}, 500, 5000));    // UTC advanced before steady clock
+    check(!queue.overdue({10003, 103}, 500, 5000));
     queue.advance(4, 104);
     check(queue.remaining() == "last\n");
     queue.advance(5, 105);

@@ -45,6 +45,8 @@ public:
     enum class Result { accepted, duplicate, invalid };
     explicit Window(Millis limit) : limit_(limit) {}
     const auto& wire() const { return wire_; }
+    Millis deadline() const { return deadline_; }
+    Millis stamp() const { return last_; }
     void clear() { wire_.reset(); data_ = nullptr; }
 
     bool expire(Time now) {
@@ -81,26 +83,33 @@ public:
 
 // Never splice a newer line into a partial write. Only the next complete line is replaceable.
 class Outbox {
-    std::shared_ptr<const std::string> current_, next_;
+    struct Pending {
+        std::shared_ptr<const std::string> line;
+        Millis stamp = 0, expires = 0;
+    };
+    Pending current_, next_;
     std::size_t offset_ = 0;
     Millis started_ = 0;
 public:
-    bool busy() const { return current_ != nullptr; }
-    bool overdue(Millis now, Millis timeout) const { return busy() && now - started_ >= timeout; }
-    bool enqueue(const std::shared_ptr<const std::string>& line, Millis now) {
-        if (!current_) {
-            current_ = line;
+    bool busy() const { return current_.line != nullptr; }
+    bool overdue(Time now, Millis timeout, Millis age_limit) const {
+        return busy() && (now.steady - started_ >= timeout || now.steady >= current_.expires ||
+                          now.utc < current_.stamp || now.utc - current_.stamp >= age_limit);
+    }
+    bool enqueue(const std::shared_ptr<const std::string>& line, Millis now, Millis stamp, Millis expiry) {
+        if (!busy()) {
+            current_ = {line, stamp, expiry};
             started_ = now;
             return false;
         }
-        const bool replaced = next_ != nullptr;
-        next_ = line;
+        const bool replaced = next_.line != nullptr;
+        next_ = {line, stamp, expiry};
         return replaced;
     }
-    std::string_view remaining() const { return std::string_view(*current_).substr(offset_); }
+    std::string_view remaining() const { return std::string_view(*current_.line).substr(offset_); }
     void advance(std::size_t count, Millis now) {
         offset_ += count;
-        if (offset_ == current_->size()) {
+        if (offset_ == current_.line->size()) {
             current_ = std::move(next_);
             offset_ = 0;
             started_ = now;

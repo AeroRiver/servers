@@ -173,16 +173,16 @@ class Channel {
         }
     }
 
-    bool flush(Reader& reader, Millis now) {
+    bool flush(Reader& reader, Time now) {
         auto& queue = reader.queue;
         if (!queue.busy()) return true;
-        if (queue.overdue(now, cfg_.write_timeout)) return false;
+        if (queue.overdue(now, cfg_.write_timeout, cfg_.max_age)) return false;
         auto data = queue.remaining();
         auto n = ::send(reader.socket.get(), data.data(), data.size(), MSG_NOSIGNAL);
         if (n < 0) return retry();
         if (!n) return false;
         if (static_cast<std::size_t>(n) == data.size()) ++stats_.sent;
-        queue.advance(static_cast<std::size_t>(n), now);
+        queue.advance(static_cast<std::size_t>(n), now.steady);
         return true;
     }
 
@@ -241,13 +241,14 @@ public:
         auto tick = steady_clock::now();
         if (tick >= next_) {
             for (auto& item : readers_) {
-                if (item.second.queue.enqueue(window_.wire(), now.steady)) ++stats_.replaced;
+                if (item.second.queue.enqueue(window_.wire(), now.steady, window_.stamp(), window_.deadline()))
+                    ++stats_.replaced;
             }
             next_ += interval_;
             if (next_ <= tick) next_ = tick + interval_;
         }
         for (auto it = readers_.begin(); it != readers_.end();) {
-            if (!flush(it->second, now.steady)) {
+            if (!flush(it->second, clock_now())) {
                 ++stats_.dropped;
                 it = readers_.erase(it);
             } else ++it;
