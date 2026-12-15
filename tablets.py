@@ -1,152 +1,92 @@
+"""Observe relay output. Local reception and source acquisition are separate clocks."""
+import argparse
 import json
-import logging
+import os
 import socket
 import sys
 import time
-from json.decoder import JSONDecodeError
-from typing import Generator, Tuple
 
-RASPBERRY_DEFAULT_HOST = "192.168.100.167"   # Endereço IP da Raspberry Pi na rede local
-PFD_PORT = 12345
-MFD_PORT = 12346
-
-LOG_TO_FILE = False
-LOG_FILE = "simulink_stream_log.jsonl"
-
-LOGGER = logging.getLogger("simulink_monitor")
+PORTS = {"pfd": 12345, "mfd": 12346}
+LIMIT = 16384
 
 
-def configure_logging(verbose: bool = False) -> None:
-    level = logging.DEBUG if verbose else logging.INFO
-    logging.basicConfig(
-        level=level,
-        format="[%(asctime)s] [%(levelname)s] %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-
-
-def append_log(line: str) -> None:
-    if not LOG_TO_FILE:
-        return
-
-    try:
-        with open(LOG_FILE, "a", encoding="utf-8") as file:
-            file.write(line + "\n")
-    except OSError as exc:
-        LOGGER.error("Falha ao gravar log em '%s': %s", LOG_FILE, exc)
-
-
-def iter_json_from_stream(sock: socket.socket) -> Generator[dict, None, None]:
-    buffer = ""
-    decoder = json.JSONDecoder()
-
-    while True:
-        try:
-            chunk = sock.recv(4096)
-        except socket.timeout:
-            continue
-        except OSError as exc:
-            LOGGER.error("Erro de recv no socket: %s", exc)
-            break
-
-        if not chunk:
-            LOGGER.info("Conexão encerrada pelo servidor (EOF).")
-            break
-
-        piece = chunk.replace(b"\x00", b"").decode("utf-8", errors="ignore")
-        buffer += piece
-
-        while buffer:
-            stripped = buffer.lstrip()
-            offset = len(buffer) - len(stripped)
-            if offset:
-                buffer = stripped
-
-            if not buffer:
-                break
-
+def iter_json_from_stream(sock):
+    """Parse complete lines only, bounding storage even without a delimiter."""
+    with sock.makefile("rb") as stream:
+        while True:
+            raw = stream.readline(LIMIT + 2)
+            if not raw:
+                return
+            if not raw.endswith(b"\n") or len(raw) > LIMIT + 1:
+                raise ValueError("linha incompleta ou excessiva")
             try:
-                obj, idx = decoder.raw_decode(buffer)
-            except JSONDecodeError:
-                break
-
-            yield obj
-            buffer = buffer[idx:]
-
-
-def choose_host_port_from_args() -> Tuple[str, int, bool]:
-    argv = sys.argv[1:]
-    verbose = False
-
-    if argv and argv[0] in ("-v", "--verbose"):
-        verbose = True
-        argv = argv[1:]
-
-    if not argv:
-        return RASPBERRY_DEFAULT_HOST, PFD_PORT, verbose
-
-    if len(argv) == 1 and argv[0].lower() in {"pfd", "mfd"}:
-        role = argv[0].lower()
-        port = PFD_PORT if role == "pfd" else MFD_PORT
-        return RASPBERRY_DEFAULT_HOST, port, verbose
-
-    if len(argv) == 2:
-        host = argv[0]
-        try:
-            port = int(argv[1])
-        except ValueError:
-            print(f"Porta inválida: {argv[1]}")
-            sys.exit(1)
-        return host, port, verbose
-
-    print("Uso:")
-    print("  python tablets.py")
-    print("  python tablets.py pfd")
-    print("  python tablets.py mfd")
-    print("  python tablets.py <HOST> <PORTA>")
-    print("  (pode usar -v ou --verbose antes dos argumentos acima)")
-    sys.exit(1)
+                item = json.loads(raw.decode("utf-8"))
+            except (UnicodeError, ValueError, RecursionError) as error:
+                raise ValueError("JSON inválido") from error
+            if not isinstance(item, dict):
+                raise ValueError("objeto esperado")
+            yield item
 
 
-def main() -> None:
-    host, port, verbose = choose_host_port_from_args()
-    configure_logging(verbose)
+def describe(obj, received_ms, previous, synced=False):
+    stamp = obj.get("sample_time_ms")
+    if type(stamp) is not int or not 0 < stamp < 2**63:
+        raise ValueError("horário de aquisição inválido")
+    state = "nova"
+    if previous is not None:
+        if stamp == previous:
+            state = "repetida"
+        elif stamp < previous:
+            state = "fora_de_ordem"
+    age = "não_verificada"
+    if synced:
+        delta = received_ms - stamp
+        age = str(delta) if delta >= 0 else "relógio_futuro"
+    return (f"aquisição_ms={stamp} recepção_ms={received_ms} idade_ms={age} estado={state}",
+            max(stamp, previous or 0))
 
-    LOGGER.info("Conectando em %s:%d ...", host, port)
 
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.settimeout(2.0)
+def arguments(argv):
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("target", nargs="*", metavar="CANAL ou HOST PORTA")
+    cli.add_argument("-v", "--verbose", action="store_true", help="mostrar também o JSON recebido")
+    cli.add_argument("--synced", action="store_true", help="relógios UTC verificados externamente")
+    options = cli.parse_args(argv)
+    if not options.target:
+        options.target = ["pfd"]
+    if len(options.target) == 1 and options.target[0].lower() in PORTS:
+        name = options.target[0].lower()
+        options.host = os.getenv("TABLETS_HOST", "127.0.0.1")
+        port = os.getenv(name.upper() + "_OUT_PORT", str(PORTS[name]))
+    elif len(options.target) == 2:
+        options.host, port = options.target
+    else:
+        cli.error("use pfd, mfd ou HOST PORTA")
+    if not options.host or not port.isascii() or not port.isdigit() or len(port) > 5 or not 1 <= int(port) <= 65535:
+        cli.error("destino ou porta inválida")
+    options.port = int(port)
+    return options
 
+
+def main(argv=None):
+    args = arguments(argv)
     try:
-        sock.connect((host, port))
-    except OSError as exc:
-        LOGGER.critical("Não foi possível conectar em %s:%d -> %s", host, port, exc)
-        sys.exit(1)
-
-    LOGGER.info("Conectado. Aguardando dados JSON do servidor...")
-    LOGGER.info("Pressione Ctrl+C para encerrar.\n")
-
-    try:
-        for obj in iter_json_from_stream(sock):
-            timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-            pretty_json = json.dumps(obj, ensure_ascii=False, indent=2)
-
-            print(f"[{timestamp}] JSON recebido:")
-            print(pretty_json)
-            print()
-
-            append_log(json.dumps(obj, ensure_ascii=False))
-
+        with socket.create_connection((args.host, args.port), timeout=5) as sock:
+            sock.settimeout(10)
+            last = None
+            for item in iter_json_from_stream(sock):
+                message, last = describe(item, time.time_ns() // 1_000_000, last, args.synced)
+                print(message, flush=True)
+                if args.verbose:
+                    print(json.dumps(item, ensure_ascii=False), flush=True)
+        print("Fluxo encerrado. Dados indisponíveis.", file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as error:
+        print(f"Monitor indisponível: {error}", file=sys.stderr)
+        return 1
     except KeyboardInterrupt:
-        LOGGER.info("Interrompido pelo usuário (Ctrl+C).")
-
-    finally:
-        try:
-            sock.close()
-        except OSError:
-            pass
-        LOGGER.info("Conexão encerrada.")
+        return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

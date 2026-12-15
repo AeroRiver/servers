@@ -1,6 +1,6 @@
 # Pendências de integração da telemetria
 
-O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A [primeira execução](https://github.com/AeroRiver/servers/actions/runs/49668425052) reproduziu seis falhas no binário anterior às correções. As entradas são sintéticas. A validação do novo servidor está em curso.
+O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A [primeira execução](https://github.com/AeroRiver/servers/actions/runs/49668425052) reproduziu seis falhas no binário anterior às correções. As entradas são sintéticas. A validação do novo servidor está em curso. O primeiro build passou nas cinco suítes C++. A descoberta Python parou porque ainda não havia testes do monitor. Os testes de horário, linhas e opções já estão incluídos.
 
 ## 1. Rastrear a origem e definir o contrato
 
@@ -41,7 +41,7 @@ O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o cont
 - [ ] Medir aquisição, retransmissões, atraso e carga dos consumidores antes de revisar as frequências configuradas de 120 Hz e 50 Hz.
 - [x] Aplicar limites de espera de escrita e inatividade conforme a função da conexão. Um consumidor que apenas lê pode permanecer silencioso. Evitar envios bloqueantes sob o mutex compartilhado.
 - [ ] Externalizar configuração com valores de exemplo e validação na partida. Registrar transições de estado e contadores de perdas. Definir diretório, rotação e retenção dos logs.
-- [ ] Fazer o [monitor](tablets.py#L129-L139) distinguir horário de aquisição, recepção local, idade e repetições. Confirmar se o relógio permite calcular a idade.
+- [x] Fazer o [monitor](tablets.py) distinguir horário de aquisição, recepção local, idade e repetições. Confirmar se o relógio permite calcular a idade.
 - [ ] Separar a entrada do programa, o servidor TCP, o parser, a validação e a distribuição em módulos de `src/` com interfaces em `include/telemetry/`. Avaliar CMake preservando os comandos existentes do Makefile e a compatibilidade de `tablets.py` se for organizado em `tools/`.
 - [ ] Completar o README com instalação, compilação, configuração, diagnóstico e recuperação. Descrever o fluxo em `docs/architecture.md` e o roteiro de testes em `docs/validation.md`.
 
