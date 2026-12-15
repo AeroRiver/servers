@@ -1,54 +1,43 @@
 # Pendências de integração da telemetria
 
-O primeiro passo é identificar quem produz a mensagem do PFD e confirmar o contrato com uma amostra sintética. Este roteiro registra a revisão estática do [servidor em `4239055`](https://github.com/AeroRiver/servers/tree/4239055462b210bf422d235471b115a51a40f013). A [primeira execução](https://github.com/AeroRiver/servers/actions/runs/49668425052) reproduziu seis falhas no binário anterior às correções. As entradas são sintéticas. A [rodada com dois compiladores](https://github.com/AeroRiver/servers/actions/runs/49669348210) passou nas cinco suítes C++, nos três testes do monitor e nos 16 testes de integração por compilador. A próxima rodada mede a cadência sintética e verifica o vencimento durante uma escrita parcial.
+A branch `docs/compatibilidade-pfd` contém as correções dos dois canais. O [código testado](https://github.com/AeroRiver/servers/commit/7c6efba6dba2adb6afaa1fb90429f0ccb4af05ce) passou na [CI com GCC e Clang](https://github.com/AeroRiver/servers/actions/runs/49669660763). A instalação exige revisar o papel de cada conexão, as datas de aquisição e as unidades na origem.
 
-## 1. Rastrear a origem e definir o contrato
+[Compilação e recuperação](README.md) · [Contrato](docs/telemetry-contract.md) · [Arquitetura](docs/architecture.md) · [Resultados e roteiro](docs/validation.md)
 
-- [x] Mapear o caminho do JSON neste repositório. O [receptor](server.cpp#L296-L330) lê o TCP, a [transformação do PFD](server.cpp#L498-L502) atribui os dados do marcador e o [distribuidor](server.cpp#L375-L419) envia uma linha por objeto. O [monitor](tablets.py#L111-L139) apenas recebe e imprime os dados.
-- [x] Verificar o que identifica o produtor. O [servidor](server.cpp#L459-L484) chama a primeira conexão de Simulink pela ordem de chegada. Isso não identifica o modelo, sua versão nem o bloco que monta o JSON. O modelo emissor não acompanha esta revisão.
-- [ ] Registrar a versão do produtor, o bloco ou função que serializa os sinais, a interface de saída e a referência de tempo. Obter exemplos sintéticos antes e depois da transformação do servidor.
-- [ ] Documentar em `docs/telemetry-contract.md` a codificação, os delimitadores, os nomes, tipos, unidades, campos obrigatórios, variantes de nomes, tratamento de nulos e convenções de erro. Separar PFD e MFD. Uma medição ausente não deve virar zero.
-- [ ] Definir um campo de horário de aquisição em milissegundos Unix UTC. A origem deve preencher o inteiro positivo na aquisição. Cada retransmissão deve preservar o mesmo valor. Distinguir o relógio da simulação, o instante de aquisição e os horários de recepção e envio.
-- [ ] Definir como medir a diferença entre relógios e o atraso de transporte. Avaliar 5 s como hipótese de validade em teste. Registrar o limite aprovado e o que o consumidor apresenta em cada falha.
+## 1. Confirmar a origem e os dados
 
-## 2. Reproduzir as falhas antes de corrigir
+- [x] Mapear o [servidor anterior](https://github.com/AeroRiver/servers/blob/4239055462b210bf422d235471b115a51a40f013/server.cpp). A ordem de conexão determinava quem produzia os dados. A identificação textual do produtor não comprova o modelo ou a versão usados.
+- [x] Especificar o formato UTF-8 por linha, dimensões, tipos, unidades conhecidas, campos opcionais e tratamento de falhas. Fornecer exemplos de [PFD](tests/fixtures/pfd.json) e [MFD](tests/fixtures/mfd.json).
+- [x] Exigir `sample_time_ms` em milissegundos Unix UTC. Preservar o horário nas repetições e os instantes independentes do MFD. A origem responde pelo instante real da aquisição.
+- [ ] Identificar em cada instalação o programa, a revisão, o bloco que serializa os sinais e a função de cada conexão. Confirmar unidades, tipos de motor, convenções de erro e posições de preenchimento. Acordar a representação de vários marcadores, se necessária.
+- [ ] Medir o desvio dos relógios e o atraso do caminho real. Validar o limite provisório de cinco segundos e os critérios de expiração de cada grupo.
 
-- [x] Criar casos iniciais em `tests/integration/test_regression.py` para os dois canais, ordem de conexão, fragmentação, horário futuro e perda da origem.
-- [x] Criar testes de unidade em `tests/unit/`, casos de integração em `tests/integration/` e mensagens sintéticas em `tests/fixtures/`. Usar portas locais de teste e execução com tempo limitado.
-- [x] Automatizar compilação e testes em `.github/workflows/ci.yml`. Registrar compilador, dependências e resultado por revisão. Conferir cada falha na base e a respectiva correção no mesmo cenário.
+## 2. Reproduzir os defeitos e manter as regressões
 
-| Ensaio | Resultado esperado |
-| --- | --- |
-| Mensagem válida, zero explícito e campos opcionais | Preservar os valores fornecidos e representar a ausência sem inventar medições. |
-| Campo obrigatório ausente, tipo incorreto, horário ausente ou futuro | Sinalizar a falha ao consumidor e impedir a apresentação da amostra como válida. |
-| Mesmo horário com TCP aberto, atraso, mensagem fora de ordem | Não renovar o prazo. Computar a idade desde a aquisição e impedir a retomada com dados antigos. |
-| Mesmos valores, nova aquisição | Aceitar a amostra válida com horário que avança. |
-| Silêncio, fim de fluxo e reconexão da origem | Invalidar a amostra conforme a causa e aguardar dado novo. Nenhum cliente recém-conectado recebe uma amostra vencida. |
-| Consumidor antes da origem, ordem inversa e conexões simultâneas | A função de cada conexão permanece correta, inclusive após reinício. |
-| Objeto em vários blocos, vários objetos juntos e entrada excessiva | Reconstituir objetos completos, limitar memória e recuperar o fluxo após entrada inválida. |
-| Escrita parcial, cliente lento, PFD e MFD simultâneos | Entregar linhas completas aos clientes ativos, sem misturar canais ou bloquear os demais. |
+- [x] [Reproduzir seis falhas](https://github.com/AeroRiver/servers/actions/runs/49668425052) antes das correções. A mesma suíte verifica identificadores de marcador, medições e sugestão do MFD, data futura, perda da origem, ordem de conexão e fragmentação.
+- [x] Automatizar compilação e testes no [GitHub Actions](.github/workflows/ci.yml). Os [resultados por SHA](docs/validation.md) incluem a execução intermediária em que faltavam testes do monitor e as execuções após a correção.
+- [x] Validar casos de campos ausentes, zeros, nulos, vetores, relógio, repetição, retomada e recuperação de linhas inválidas. Conferir os dois canais simultâneos e um consumidor lento.
 
-## 3. Corrigir os quatro problemas prioritários
+## 3. Corrigir as quatro prioridades
 
-- [x] **Contrato e horário.** Validar o JSON do PFD antes de atualizar a [amostra armazenada](server.cpp#L282-L294). Rejeitar dados inválidos de forma observável. Não atribuir ao dado antigo uma hora nova no servidor.
-- [x] **Validade e perda da origem.** Invalidar o estado ao desconectar a fonte ou reiniciar o serviço. Detectar silêncio com temporizador monotônico, respeitar a idade na chegada e interromper a repetição de dados vencidos. Definir com o consumidor como comunicar a perda. Não reutilizar o último valor válido para mascarar uma falha.
-- [x] **Identificação da conexão.** Separar entrada e distribuição. Avaliar portas de entrada configuráveis, por exemplo `12355` e `12356`, preservando as saídas [PFD 12345 e MFD 12346](server.cpp#L529-L551). Validar disponibilidade e plano de migração com os dois produtores e consumidores antes de mudar qualquer porta.
-- [x] **Fluxo TCP.** Manter um buffer limitado por conexão entre chamadas de [recepção](server.cpp#L311-L329). Definir como tratar preenchimento, dados incompletos e várias amostras por leitura. Documentar a política de descarte se o painel precisar somente da última amostra. Tratar escritas parciais e encerramentos durante o [envio](server.cpp#L396-L416).
+- [x] **Contrato e horário.** [Validar](src/contract.cpp) antes de atualizar o estado. Preservar `id`, `isWaypoint`, `suggestion`, campos de motores, unidades e datas. Não inserir valores fixos.
+- [x] **Validade e perda da origem.** A [janela](include/telemetry/session.hpp) considera idade na chegada e prazo monotônico. Encerrar a saída no vencimento, mensagem inválida ou perda do produtor. Exigir aquisição nova na recuperação da sessão.
+- [x] **Identificação.** Separar as entradas configuráveis 12355 e 12356 das saídas 12345 e 12346. Permitir a conexão do consumidor antes da origem e múltiplos leitores no mesmo IP.
+- [x] **TCP.** Reconstituir linhas fragmentadas e consecutivas. Limitar memória, tratar escritas parciais e verificar o prazo da linha pendente. Desconectar leitores lentos sem bloquear os outros.
 
-## 4. Melhorias de manutenção
+## 4. Manutenção
 
-- [x] Preservar `id` e `isWaypoint` válidos fornecidos pelo produtor. Definir o comportamento quando não existir posição ou houver vários marcadores.
-- [ ] Medir aquisição, retransmissões, atraso e carga dos consumidores antes de revisar as frequências configuradas de 120 Hz e 50 Hz.
-- [x] Aplicar limites de espera de escrita e inatividade conforme a função da conexão. Um consumidor que apenas lê pode permanecer silencioso. Evitar envios bloqueantes sob o mutex compartilhado.
-- [ ] Externalizar configuração com valores de exemplo e validação na partida. Registrar transições de estado e contadores de perdas. Definir diretório, rotação e retenção dos logs.
-- [x] Fazer o [monitor](tablets.py) distinguir horário de aquisição, recepção local, idade e repetições. Confirmar se o relógio permite calcular a idade.
-- [ ] Separar a entrada do programa, o servidor TCP, o parser, a validação e a distribuição em módulos de `src/` com interfaces em `include/telemetry/`. Avaliar CMake preservando os comandos existentes do Makefile e a compatibilidade de `tablets.py` se for organizado em `tools/`.
-- [ ] Completar o README com instalação, compilação, configuração, diagnóstico e recuperação. Descrever o fluxo em `docs/architecture.md` e o roteiro de testes em `docs/validation.md`.
+- [x] Validar a [configuração](src/config.cpp) na partida, definir limites de escrita e inatividade, controlar o ciclo de vida dos sockets e registrar transições e contadores. Nenhum arquivo local de telemetria é gerado.
+- [x] Distinguir aquisição, recepção, repetição e diferença de relógios no [monitor](tablets.py). O cálculo da idade requer a opção `--synced`.
+- [x] Separar entrada, configuração, contrato, controle da validade e transporte. Preservar o Makefile, os comandos de compilação e a interface do monitor. Documentar execução, diagnóstico e recuperação.
+- [x] [Medir a cadência sintética](docs/validation.md#cadência-sintética) e manter 120 Hz e 50 Hz como configuração inicial.
+- [ ] Medir carga sustentada, filas, repetições e idade com os consumidores previstos. Definir retenção e rotação dos diagnósticos no supervisor da instalação.
 
-## 5. Verificar a integração antes de incorporar as mudanças
+## 5. Integração
 
-- [ ] Testar o binário C++ entre um produtor sintético e o consumidor real de teste. Comparar a mensagem recebida, a linha retransmitida e o estado apresentado. Rodar os cenários dos dois canais para detectar regressões.
-- [ ] Repetir em bancada isolada com as versões de referência. Conferir a configuração efetiva de cada destino e a retomada após interrupções. Registrar revisões, ambiente, resultados esperados e observados, evidências e responsáveis.
-- [ ] Revisar os resultados com os responsáveis pelos dados e pelos displays. Documentar pendências e recuperação da versão anterior. Uma execução de CI não comprova o comportamento do equipamento instalado.
+- [x] Testar o binário por TCP com produtores e leitores sintéticos em loopback. A execução final passou nas cinco suítes C++, nos três testes Python do monitor e nos 17 testes de integração em cada compilador.
+- [ ] Conferir a indicação e a perda da origem nos consumidores de teste dos dois canais.
+- [ ] Repetir o roteiro em bancada isolada com as versões de referência. Conferir portas, rede, relógios, recuperação e retorno à versão anterior. Registrar SHA, ambiente, entrada, esperado, observado, evidência e responsável.
+- [ ] Revisar o contrato e os resultados com os responsáveis pelos produtores e pelos displays antes da integração.
 
-Este repositório é público. Usar apenas mensagens sintéticas nos testes publicados. Manter capturas reais, endereços internos, credenciais e referências privadas fora do repositório.
+Este repositório é público. Mantenha capturas reais, endereços internos, identificadores de equipamentos, credenciais e referências privadas fora dele.
