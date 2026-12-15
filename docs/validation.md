@@ -32,6 +32,17 @@ O [ensaio](../tests/integration/test_measurement.py) forneceu um quadro novo apr
 
 A idade inclui o intervalo entre aquisições e as retransmissões. Não equivale à latência da rede. O resultado descreve um ensaio curto no mesmo host. Manter as frequências atuais até medir carga, perda, idade e consumo dos leitores no ambiente de referência.
 
+## Consumidores Android
+
+Cada ensaio adicional compilou a revisão `7c6efba6` do servidor em um runner Linux. Um emulador Android 35 iniciou o aplicativo de simulação e um emissor sintético. O redirecionamento TCP levou os dados ao processo C++ e trouxe a saída ao cliente do aplicativo. Os dois testes instrumentados passaram. Os registros dos consumidores permanecem nos respectivos ambientes de desenvolvimento.
+
+| Ensaio | Resultado |
+| --- | --- |
+| PFD | A aquisição original, o identificador, o papel do marcador e a altura lateral foram preservados. O teste conferiu a velocidade no painel e o estado indisponível após o encerramento da origem. |
+| MFD | O teste conferiu dois motores, a data original, pressão de 3 bar, temperatura negativa, código de alerta desconhecido e a sugestão. Ao perder a origem, o painel ficou oculto e os cartões de motor foram retirados da tela. |
+
+Os testes usaram o perfil de simulação, um canal por emulador. As portas de produção, os relógios de equipamentos distintos e a cadeia física não foram avaliados nesses ensaios. O teste simultâneo dos canais usa leitores locais no Linux.
+
 ## Antes da integração
 
 1. Registrar SHA, binários, configurações, função de cada conexão e versão do produtor. Em cada ponta, registrar o desvio para uma referência de tempo comum e sua incerteza antes e depois do ensaio.

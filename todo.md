@@ -36,7 +36,7 @@ A branch `docs/compatibilidade-pfd` contém as correções dos dois canais. O [c
 ## 5. Integração
 
 - [x] Testar o binário por TCP com produtores e leitores sintéticos em loopback. A execução final passou nas cinco suítes C++, nos três testes Python do monitor e nos 17 testes de integração em cada compilador.
-- [ ] Conferir a indicação e a perda da origem nos consumidores de teste dos dois canais.
+- [x] Conferir a indicação e a perda da origem nos consumidores de teste. Dois ensaios em emuladores Android 35 usaram o binário compilado da revisão `7c6efba6`. PFD e MFD apresentaram os dados sintéticos e ocultaram as medições após o encerramento da conexão de entrada. O [registro de validação](docs/validation.md#consumidores-android) descreve os limites.
 - [ ] Repetir o roteiro em bancada isolada com as versões de referência. Conferir portas, rede, relógios, recuperação e retorno à versão anterior. Registrar SHA, ambiente, entrada, esperado, observado, evidência e responsável.
 - [ ] Revisar o contrato e os resultados com os responsáveis pelos produtores e pelos displays antes da integração.
 
